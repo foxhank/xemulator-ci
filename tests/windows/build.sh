@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 log="$PWD/out"
+pkg-config --modversion libpng
 rev=15fa01063cdf42b45aa45f2d96a8208c855b0494
 git -c core.autocrlf=false clone --branch v0.6.1 --depth 1 https://github.com/atomsprout/vphone-windows.git work/vphone
 cd work/vphone

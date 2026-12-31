@@ -38,7 +38,8 @@ jobs:
             mingw-w64-clang-x86_64-pixman mingw-w64-clang-x86_64-libslirp
             mingw-w64-clang-x86_64-zstd mingw-w64-clang-x86_64-nettle
             mingw-w64-clang-x86_64-gnutls mingw-w64-clang-x86_64-sdl2-compat
-            mingw-w64-clang-x86_64-lld
+            mingw-w64-clang-x86_64-lld mingw-w64-clang-x86_64-libpng
+            mingw-w64-clang-x86_64-libjpeg-turbo
       - name: Compile the HackiOS ARM64 console and build its APFS root
         shell: msys2 {0}
         run: |
