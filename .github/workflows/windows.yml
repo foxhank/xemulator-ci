@@ -1,0 +1,64 @@
+name: vphone Windows and HackiOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows.yml'
+      - 'tests/windows/**'
+      - 'tests/xnu/**'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare output directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path out,work | Out-Null
+          Get-Volume -DriveLetter D | Format-List DriveLetter, SizeRemaining
+          rustup toolchain install nightly-2026-11-03 --profile minimal --target x86_64-pc-windows-gnullvm
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
+        with:
+          msystem: CLANG64
+          update: true
+          cache: false
+          install: >-
+            git make diffutils tar xz bzip2 patch
+            mingw-w64-clang-x86_64-toolchain
+            mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-meson
+            mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-python mingw-w64-clang-x86_64-glib2
+            mingw-w64-clang-x86_64-pixman mingw-w64-clang-x86_64-libslirp
+            mingw-w64-clang-x86_64-zstd mingw-w64-clang-x86_64-nettle
+            mingw-w64-clang-x86_64-gnutls mingw-w64-clang-x86_64-sdl2-compat
+            mingw-w64-clang-x86_64-lld
+      - name: Compile the HackiOS ARM64 console and build its APFS root
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          git -c core.autocrlf=false clone --no-checkout --filter=blob:none https://github.com/oosexgang/hxnu-mainline-kernel.git work/hackios
+          git -C work/hackios checkout --detach 94eea72791a46ef45beed8cf144c044858704dd1
+          python tests/xnu/boot.py prepare
+      - name: Compile Windows QEMU, reims-vgpu and metal2vulkan
+        shell: msys2 {0}
+        run: bash tests/windows/build.sh
+      - name: Execute the built emulator and boot XNU to PID 1
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          python tests/xnu/boot.py test work/vphone/_work/out/qemu-release/qemu-system-aarch64.exe
+      - name: Upload test evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-xnu
+          path: out/*.txt
+          if-no-files-found: warn
+          retention-days: 5
