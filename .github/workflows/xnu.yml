@@ -1,0 +1,32 @@
+name: HackiOS mainline XNU
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/xnu.yml'
+      - 'tests/linux/**'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install LLVM, QEMU and build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends build-essential flex bison gawk m4 autoconf automake libfl-dev clang-20 lld-20 llvm-20 qemu-system-arm qemu-efi-aarch64
+      - name: Compile and run the open HackiOS kernel and console
+        run: bash tests/linux/xnu.sh
+      - name: Preserve only test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: xnu-mainline
+          path: out/*.txt
+          retention-days: 5
+          if-no-files-found: warn
