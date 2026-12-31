@@ -37,6 +37,25 @@ fi
 image="$XNU_SRC/BUILD/obj/mach.development.bcm2837"
 test -s "$image"
 sha256sum "$image" > "$out/kernel.txt"
+# This test has no graphical console. AAVMF assigns ramfb a dynamic address
+# which the upstream phone board probe misclassifies as generic mobile UEFI.
+python3 - <<'PY'
+from pathlib import Path
+
+launcher = Path("tools/qemu-kernel.sh")
+script = launcher.read_text()
+device = "-device virtio-rng-pci -device ramfb"
+if script.count(device) != 1:
+    raise SystemExit("Review QEMU device selection")
+launcher.write_text(script.replace(device, "-device virtio-rng-pci"))
+
+board = Path("boot/loader/src/board_given.c")
+source = board.read_text()
+select = "platform_choose_early(uint64_t fb)\n{\n\tPLAT = &platform_qemu_virt;"
+if source.count(select) != 1 or "virt,gic-version=" not in script:
+    raise SystemExit("Review QEMU platform selection")
+board.write_text(source.replace(select, select + "\n\treturn; /* CI uses QEMU virt only. */"))
+PY
 make loader
 tools/qemu-root.sh ../console.apfs
 if ! tools/qemu-kernel.sh --seconds 120 --no-devices --qemu '-nic none' --log "$out/serial.log" \
