@@ -21,7 +21,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends \
             build-essential flex bison gawk m4 autoconf automake libfl-dev uuid-dev \
-            libstdc++-14-dev clang-20 lld-20 llvm-20 qemu-system-arm qemu-efi-aarch64
+            libstdc++-14-dev clang-20 lld-20 llvm-20 qemu-system-arm qemu-efi-aarch64 ipxe-qemu
           test -r /usr/include/uuid/uuid.h
       - name: Compile and run the open HackiOS kernel and console
         run: bash tests/linux/xnu.sh

@@ -39,8 +39,11 @@ test -s "$image"
 sha256sum "$image" > "$out/kernel.txt"
 make loader
 tools/qemu-root.sh ../console.apfs
-tools/qemu-kernel.sh --seconds 180 --no-devices --log "$out/serial.log" \
-    --ramdisk ../console.apfs --boot-args rd=md0 --until 'a shell on the console' "$image"
+if ! tools/qemu-kernel.sh --seconds 120 --no-devices --qemu '-nic none' --log "$out/serial.log" \
+    --ramdisk ../console.apfs --boot-args rd=md0 --until 'a shell on the console' "$image"; then
+    tail -50 "$out/serial.log" || true
+    exit 1
+fi
 grep -aF 'Darwin Kernel Version 12377.121.6' "$out/serial.log" > "$out/boot.txt"
 grep -aF 'user space: /sbin/launchd, pid 1,' "$out/serial.log" >> "$out/boot.txt"
 grep -aF 'a shell on the console' "$out/serial.log" >> "$out/boot.txt"
