@@ -1,0 +1,11 @@
+/out/
+/work/
+__pycache__/
+*.log
+*.ipsw
+*.img
+*.dmg
+*.apfs
+*.qcow2
+*.fd
+*.zip
