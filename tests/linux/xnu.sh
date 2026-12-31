@@ -26,7 +26,14 @@ git rev-parse HEAD > "$out/revision.txt"
 git submodule status >> "$out/revision.txt"
 clang --version
 qemu-system-aarch64 --version
-makedefs/build.sh -j4
+if ! makedefs/build.sh -j4; then
+    headers="$XNU_SRC-deps/exporthdrs.log"
+    if [ -f "$headers" ]; then
+        grep -iE 'error:|cannot find|not found|no such file|undefined reference' "$headers" | head -40 || true
+        tail -60 "$headers"
+    fi
+    exit 1
+fi
 image="$XNU_SRC/BUILD/obj/mach.development.bcm2837"
 test -s "$image"
 sha256sum "$image" > "$out/kernel.txt"
